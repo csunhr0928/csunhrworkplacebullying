@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1e40af">
+<meta name="description" content="主管會議溝通守護工具，依據職安法2026職場霸凌防治專章，以AI分析會議語句風險">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="霸凌守護">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<title>職場霸凌風險分析系統｜主管會議守護工具</title>
+<style>
+:root {
+  --primary: #1e40af;
+  --primary-light: #3b82f6;
+  --primary-pale: #eff6ff;
+  --danger: #dc2626;
+  --danger-pale: #fef2f2;
+  --warning: #d97706;
+  --warning-pale: #fffbeb;
+  --success: #16a34a;
+  --success-pale: #f0fdf4;
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --text: #1e293b;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --radius: 14px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.04);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: 100dvh;
+  /* 為底部導覽留空間 */
+  padding-bottom: calc(64px + var(--safe-bottom));
+}
+
+/* ── PWA Install Banner ── */
+.install-banner {
+  position: fixed;
+  bottom: calc(72px + var(--safe-bottom));
+  left: 12px; right: 12px;
+  background: #1e3a8a;
+  color: #fff;
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.25);
+  z-index: 1000;
+  animation: slideUp .3s ease;
+}
+@keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+.install-banner.hidden { display: none; }
+.install-banner-text { flex: 1; font-size: 13px; line-height: 1.5; }
+.install-banner-text strong { display: block; font-size: 14px; margin-bottom: 2px; }
+.install-btn { background: #fff; color: #1e40af; border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.install-close { background: none; border: none; color: rgba(255,255,255,.7); font-size: 20px; cursor: pointer; padding: 0 4px; line-height: 1; }
+
+/* ── Offline Banner ── */
+.offline-banner {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  background: #7f1d1d;
+  color: #fff;
+  text-align: center;
+  padding: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 2000;
+  display: none;
+}
+body.offline .offline-banner { display: block; }
+
+/* ── Header ── */
+.header {
+  background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 60%, #2563eb 100%);
+  color: #fff;
+  padding: 16px 16px 14px;
+  padding-top: calc(16px + var(--safe-top));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 12px rgba(30,64,175,.35);
+}
+.header-logo { display: flex; align-items: center; gap: 10px; }
+.header-logo .icon { font-size: 24px; }
+.header-logo h1 { font-size: 16px; font-weight: 700; line-height: 1.2; }
+.header-logo p { font-size: 10px; opacity: .8; margin-top: 1px; }
+.law-badge {
+  background: rgba(255,255,255,.15);
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  white-space: nowrap;
+}
+
+/* ── Bottom Nav (Mobile) ── */
+.bottom-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: calc(64px + var(--safe-bottom));
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  display: flex;
+  z-index: 100;
+  box-shadow: 0 -2px 12px rgba(0,0,0,.08);
+}
+.bottom-nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  padding-bottom: calc(8px + var(--safe-bottom));
+  gap: 3px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 500;
+  font-family: inherit;
+  transition: color .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.bottom-nav-item .nav-icon { font-size: 22px; line-height: 1; }
+.bottom-nav-item.active { color: var(--primary); }
+.bottom-nav-item.active .nav-icon { animation: bounce .25s ease; }
+@keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+
+/* ── Main ── */
+.main { padding: 16px 12px 0; max-width: 680px; margin: 0 auto; }
+
+/* ── Cards ── */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px 16px;
+  margin-bottom: 14px;
+}
+.card-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── API Notice ── */
+.api-notice {
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: #92400e;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.api-notice.ok { background: #dcfce7; border-color: #86efac; color: #166534; cursor: default; }
+
+/* ── Meeting Info ── */
+.meeting-info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; }
+.form-input {
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 15px; /* 16px prevents iOS zoom */
+  font-family: inherit;
+  color: var(--text);
+  background: var(--bg);
+  transition: border-color .2s;
+  outline: none;
+  -webkit-appearance: none;
+}
+.form-input:focus { border-color: var(--primary-light); background: #fff; }
+
+/* ── Mode Toggle ── */
+.mode-toggle { display: flex; gap: 8px; margin-bottom: 14px; }
+.mode-btn {
+  flex: 1;
+  padding: 11px 8px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-family: inherit;
+  min-height: 48px;
+}
+.mode-btn.active { border-color: var(--primary); background: var(--primary-pale); color: var(--primary); }
+
+/* ── Record Area ── */
+.record-area {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 20px 16px;
+  text-align: center;
+  background: var(--bg);
+}
+.record-btn {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  border: none;
+  background: var(--danger);
+  color: #fff;
+  font-size: 32px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 12px;
+  transition: all .2s;
+  box-shadow: 0 4px 16px rgba(220,38,38,.35);
+  min-width: 80px; /* prevent shrink on iOS */
+}
+.record-btn:active { transform: scale(.95); }
+.record-btn.recording {
+  background: #7f1d1d;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.record-btn.stopped { background: var(--success); box-shadow: 0 4px 16px rgba(22,163,74,.35); }
+@keyframes pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(220,38,38,.4); }
+  50% { box-shadow: 0 0 0 14px rgba(220,38,38,0); }
+}
+.record-timer { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); margin-bottom: 4px; }
+.record-status { font-size: 13px; color: var(--text-muted); margin-bottom: 10px; }
+.record-status.active { color: var(--danger); font-weight: 700; }
+.live-transcript {
+  margin-top: 12px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-height: 64px;
+  font-size: 14px;
+  color: var(--text-muted);
+  text-align: left;
+  line-height: 1.7;
+}
+.live-transcript.has-text { color: var(--text); }
+.record-note { font-size: 11px; color: var(--text-muted); margin-top: 8px; }
+
+/* ── Text Input ── */
+textarea.input-text {
+  width: 100%;
+  min-height: 160px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 15px;
+  font-family: inherit;
+  line-height: 1.7;
+  resize: vertical;
+  outline: none;
+  transition: border-color .2s;
+  -webkit-appearance: none;
+}
+textarea.input-text:focus { border-color: var(--primary-light); }
+
+/* ── Analyze Button ── */
+.btn-analyze {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, #1e40af, #2563eb);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all .2s;
+  box-shadow: 0 4px 14px rgba(30,64,175,.3);
+  margin-top: 14px;
+  min-height: 54px;
+  font-family: inherit;
+}
+.btn-analyze:active:not(:disabled) { transform: scale(.98); }
+.btn-analyze:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ── Loading ── */
+.loading-bar {
+  height: 4px;
+  background: linear-gradient(90deg, #1e40af, #3b82f6, #60a5fa, #3b82f6, #1e40af);
+  background-size: 300% 100%;
+  border-radius: 2px;
+  animation: shimmer 1.5s linear infinite;
+  margin-bottom: 14px;
+}
+@keyframes shimmer { 0%{background-position:0% 0} 100%{background-position:300% 0} }
+.loading-text { text-align: center; color: var(--text-muted); font-size: 14px; }
+
+/* ── Result ── */
+.risk-header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.risk-badge { padding: 8px 18px; border-radius: 24px; font-size: 14px; font-weight: 800; letter-spacing: .5px; }
+.risk-badge.high { background: var(--danger-pale); color: var(--danger); border: 2px solid #fca5a5; }
+.risk-badge.medium { background: var(--warning-pale); color: var(--warning); border: 2px solid #fcd34d; }
+.risk-badge.low { background: var(--success-pale); color: var(--success); border: 2px solid #86efac; }
+.score-bar-wrap { flex: 1; min-width: 140px; }
+.score-label { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; display: flex; justify-content: space-between; }
+.score-bar-bg { height: 10px; background: var(--border); border-radius: 5px; overflow: hidden; }
+.score-bar-fill { height: 100%; border-radius: 5px; transition: width 1s ease; }
+.score-bar-fill.high { background: linear-gradient(90deg, #f97316, #dc2626); }
+.score-bar-fill.medium { background: linear-gradient(90deg, #fbbf24, #f97316); }
+.score-bar-fill.low { background: linear-gradient(90deg, #4ade80, #16a34a); }
+.result-summary { background: var(--bg); border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.7; border-left: 4px solid var(--primary); }
+.section-title { font-size: 12px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 12px; }
+
+/* ── Flagged Sentences ── */
+.flagged-list { display: flex; flex-direction: column; gap: 10px; }
+.flagged-item { border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+.flagged-item.high { border-left: 4px solid var(--danger); }
+.flagged-item.medium { border-left: 4px solid var(--warning); }
+.flagged-item.low { border-left: 4px solid var(--success); }
+.flagged-top { padding: 11px 14px; display: flex; align-items: flex-start; gap: 8px; }
+.flagged-item.high .flagged-top { background: var(--danger-pale); }
+.flagged-item.medium .flagged-top { background: var(--warning-pale); }
+.flagged-item.low .flagged-top { background: var(--success-pale); }
+.flagged-text { font-size: 14px; font-weight: 600; flex: 1; line-height: 1.5; }
+.cat-badge { padding: 3px 9px; border-radius: 12px; font-size: 10px; font-weight: 800; white-space: nowrap; flex-shrink: 0; }
+.cat-badge.言語暴力 { background: #fee2e2; color: #991b1b; }
+.cat-badge.社交排斥 { background: #fde8d8; color: #7c2d12; }
+.cat-badge.職務干預 { background: #fef3c7; color: #78350f; }
+.cat-badge.權力濫用 { background: #ede9fe; color: #4c1d95; }
+.cat-badge.名譽侵害 { background: #fce7f3; color: #831843; }
+.flagged-detail { padding: 11px 14px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.detail-row { display: flex; gap: 8px; font-size: 13px; line-height: 1.6; }
+.detail-label { font-size: 10px; font-weight: 800; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; margin-top: 3px; }
+.detail-suggestion { color: var(--success); font-weight: 600; }
+
+/* ── Positive/Tips ── */
+.positive-list, .tips-list { display: flex; flex-direction: column; gap: 8px; }
+.positive-item { padding: 10px 13px; background: var(--success-pale); border-radius: 8px; font-size: 13px; color: #166534; display: flex; align-items: center; gap: 8px; }
+.tip-item { padding: 10px 13px; background: var(--primary-pale); border-radius: 8px; font-size: 13px; color: #1e40af; display: flex; align-items: flex-start; gap: 8px; line-height: 1.6; }
+
+/* ── History ── */
+.history-empty { text-align: center; color: var(--text-muted); padding: 40px 20px; font-size: 14px; }
+.history-list { display: flex; flex-direction: column; gap: 10px; }
+.history-item { border: 1px solid var(--border); border-radius: 12px; padding: 14px; cursor: pointer; transition: all .2s; background: var(--card); }
+.history-item:active { background: var(--bg); }
+.history-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.history-name { font-weight: 700; font-size: 15px; }
+.history-meta { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+.history-preview { font-size: 12px; color: var(--text-muted); margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.btn-delete { background: none; border: 1px solid #fca5a5; border-radius: 6px; color: var(--danger); font-size: 11px; padding: 4px 8px; cursor: pointer; flex-shrink: 0; font-family: inherit; }
+
+/* ── Legal Tab ── */
+.law-article { background: #1e3a8a; color: #bfdbfe; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; font-size: 13px; line-height: 1.8; }
+.law-article strong { color: #93c5fd; display: block; margin-bottom: 6px; font-size: 14px; }
+.behavior-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.behavior-card { border-radius: 10px; padding: 12px 13px; font-size: 13px; line-height: 1.6; }
+.behavior-card h4 { font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+.bc-1{background:#fee2e2;color:#7f1d1d}.bc-2{background:#fde8d8;color:#7c2d12}
+.bc-3{background:#fef3c7;color:#78350f}.bc-4{background:#ede9fe;color:#4c1d95}
+.bc-5{background:#fce7f3;color:#831843}
+
+/* ── Settings ── */
+.setting-row { margin-bottom: 20px; }
+.setting-label { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.setting-hint { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+.key-input-wrap { display: flex; gap: 8px; }
+.key-input-wrap .form-input { flex: 1; font-family: monospace; font-size: 13px; }
+.btn-primary {
+  padding: 11px 18px;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.btn-primary:active { background: var(--primary-light); }
+.btn-danger { background: var(--danger); }
+.btn-danger:active { background: #b91c1c; }
+.save-ok { color: var(--success); font-size: 13px; font-weight: 700; margin-top: 6px; }
+.divider { height: 1px; background: var(--border); margin: 18px 0; }
+
+/* ── Utility ── */
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- Offline Banner -->
+<div class="offline-banner">📵 目前處於離線模式，AI 分析功能暫不可用</div>
+
+<!-- Install Banner -->
+<div class="install-banner hidden" id="install-banner">
+  <span style="font-size:28px">🛡️</span>
+  <div class="install-banner-text">
+    <strong>安裝到手機桌面</strong>
+    即可離線使用，快速開啟
+  </div>
+  <button class="install-btn" id="install-btn">安裝</button>
+  <button class="install-close" id="install-close">✕</button>
+</div>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-logo">
+    <span class="icon">🛡️</span>
+    <div>
+      <h1>職場霸凌風險分析</h1>
+      <p>主管會議溝通守護工具</p>
+    </div>
+  </div>
+  <div class="law-badge">職安法 2026.7</div>
+</header>
+
+<!-- Main Content -->
+<main class="main">
+
+  <!-- ========== ANALYZE TAB ========== -->
+  <div id="tab-analyze">
+    <div id="api-notice" class="api-notice" onclick="switchTab('settings')">
+      ⚠️ 尚未設定 API Key，點此前往設定
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 會議資訊</div>
+      <div class="meeting-info">
+        <div class="form-group">
+          <label class="form-label">會議名稱</label>
+          <input class="form-input" id="meetingName" type="text" placeholder="週例會、績效面談...">
+        </div>
+        <div class="form-group">
+          <label class="form-label">日期</label>
+          <input class="form-input" id="meetingDate" type="date">
+        </div>
+      </div>
+
+      <div class="mode-toggle">
+        <button class="mode-btn active" id="btn-record-mode" onclick="setMode('record')">🎙️ 錄音</button>
+        <button class="mode-btn" id="btn-text-mode" onclick="setMode('text')">✏️ 文字</button>
+      </div>
+
+      <!-- Recording -->
+      <div id="record-area" class="record-area">
+        <div class="record-timer" id="record-timer">00:00</div>
+        <button class="record-btn" id="record-btn" onclick="toggleRecording()">🎙️</button>
+        <div class="record-status" id="record-status">點擊麥克風開始錄音</div>
+        <div class="live-transcript" id="live-transcript">即時語音轉文字將顯示在此...</div>
+        <div class="record-note">⚠️ 需使用 Chrome 或 Edge，並允許麥克風存取</div>
+      </div>
+
+      <!-- Text -->
+      <div id="text-area-section" class="hidden">
+        <textarea class="input-text" id="text-input" placeholder="請貼入或輸入會議逐字稿、主管發言內容...&#10;&#10;例：&#10;主管：你這麼簡單的事都做不好，其他人怎麼不會出錯？&#10;主管：這個專案你就不用參加了。"></textarea>
+      </div>
+
+      <button class="btn-analyze" id="btn-analyze" onclick="analyze()">
+        🤖 開始 AI 霸凌風險分析
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div id="loading-section" class="card hidden">
+      <div class="loading-bar"></div>
+      <div class="loading-text" id="loading-text">⏳ AI 正在分析...</div>
+    </div>
+
+    <!-- Results -->
+    <div id="result-section" class="hidden">
+      <div class="card">
+        <div class="card-title">📊 整體風險評估</div>
+        <div class="risk-header">
+          <div>
+            <div class="risk-badge" id="risk-badge"></div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:5px" id="meeting-label-display"></div>
+          </div>
+          <div class="score-bar-wrap">
+            <div class="score-label"><span>霸凌風險指數</span><span id="score-num">0</span></div>
+            <div class="score-bar-bg"><div class="score-bar-fill" id="score-bar" style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="result-summary" id="result-summary"></div>
+      </div>
+
+      <div class="card" id="flagged-card">
+        <div class="section-title">🚨 風險語句標記</div>
+        <div class="flagged-list" id="flagged-list"></div>
+      </div>
+
+      <div class="card" id="positive-card">
+        <div class="section-title">✅ 良好溝通亮點</div>
+        <div class="positive-list" id="positive-list"></div>
+      </div>
+
+      <div class="card" id="tips-card">
+        <div class="section-title">💡 下次會議改善建議</div>
+        <div class="tips-list" id="tips-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== HISTORY TAB ========== -->
+  <div id="tab-history" class="hidden">
+    <div class="card">
+      <div class="card-title">📋 歷次分析紀錄</div>
+      <div id="history-container"></div>
+    </div>
+  </div>
+
+  <!-- ========== LEGAL TAB ========== -->
+  <div id="tab-legal" class="hidden">
+    <div class="card">
+      <div class="card-title">⚖️ 職場霸凌相關法條</div>
+
+      <div class="law-article">
+        <strong>職安法第22條之1（2026.7.1 施行）</strong>
+        職場霸凌：勞工於勞動場所執行職務，因事業單位人員<strong style="color:#fbbf24">利用職務或權勢等關係</strong>，<strong style="color:#fbbf24">逾越業務上必要且合理範圍</strong>，持續以冒犯、威脅、冷落、孤立、侮辱或其他不當之言詞或行為，致其<strong style="color:#fbbf24">身心健康遭受危害</strong>。<br><br>
+        ⚠️ <strong style="color:#fbbf24">情節重大者，不以持續發生為必要。</strong>
+      </div>
+
+      <div class="law-article">
+        <strong>雇主防治義務（職安法第22條之2）</strong>
+        ・10人以上：訂定申訴管道並公開揭示<br>
+        ・30人以上：訂定防治措施、申訴及懲處規範<br>
+        ・違反罰鍰：最高 <strong style="color:#fbbf24">450 萬元</strong><br>
+        ・申訴時效：行為終了 <strong style="color:#fbbf24">3年內</strong>（離職者 1年內）
+      </div>
+
+      <div class="divider"></div>
+      <div class="card-title">🧩 五大不當行為樣態</div>
+      <div class="behavior-grid">
+        <div class="behavior-card bc-1"><h4>🗣️ 言語暴力</h4>冒犯、謾罵、侮辱、恐嚇、威脅、不當斥責</div>
+        <div class="behavior-card bc-2"><h4>🚫 社交排斥</h4>排擠、孤立、冷落、不讓參與必要會議</div>
+        <div class="behavior-card bc-3"><h4>📁 職務干預</h4>刁難、隱瞞資訊、破壞工作、不實指令</div>
+        <div class="behavior-card bc-4"><h4>👊 權力濫用</h4>以職權欺壓、分配不合理任務目標</div>
+        <div class="behavior-card bc-5"><h4>💬 名譽侵害</h4>謠言、當眾羞辱、嘲諷、揭露隱私</div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="card-title">⚠️ 合理管理 vs 職場霸凌</div>
+      <div style="background:#f0fdf4;border-radius:10px;padding:12px 14px;font-size:13px;color:#166534;line-height:1.8;margin-bottom:10px">
+        ✅ 依績效標準給予具體工作指導<br>
+        ✅ 基於業務需求合理分配工作任務<br>
+        ✅ 依公司規定執行考核、懲戒流程<br>
+        ✅ 針對工作表現給予建設性回饋
+      </div>
+      <div style="background:#fee2e2;border-radius:10px;padding:12px 14px;font-size:13px;color:#7f1d1d;line-height:1.7">
+        ⚠️ 關鍵：行為是否<strong>逾越必要合理範圍</strong>、是否針對<strong>個人</strong>而非工作本身、是否造成對方<strong>身心危害</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SETTINGS TAB ========== -->
+  <div id="tab-settings" class="hidden">
+    <div class="card">
+      <div class="card-title">⚙️ 設定</div>
+
+      <div class="setting-row">
+        <div class="setting-label">OpenAI API Key</div>
+        <div class="setting-hint">金鑰僅儲存於本機瀏覽器，不上傳任何伺服器</div>
+        <div class="key-input-wrap">
+          <input class="form-input" id="api-key-input" type="password" placeholder="sk-...">
+          <button class="btn-primary" onclick="saveApiKey()">儲存</button>
+        </div>
+        <div id="key-save-msg" class="save-ok hidden">✅ 已儲存</div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">AI 模型</div>
+        <div class="setting-hint">GPT-4o 分析最精準（推薦），mini 成本較低</div>
+        <select class="form-input" id="model-select">
+          <option value="gpt-4o">GPT-4o（最精準，推薦）</option>
+          <option value="gpt-4o-mini">GPT-4o mini（較快速）</option>
+          <option value="gpt-4-turbo">GPT-4 Turbo</option>
+          <option value="gpt-3.5-turbo">GPT-3.5 Turbo（基本）</option>
+        </select>
+        <button class="btn-primary" style="margin-top:8px" onclick="saveModel()">儲存模型</button>
+      </div>
+
+      <div class="divider"></div>
+      <div class="setting-row">
+        <div class="setting-label">清除所有分析紀錄</div>
+        <div class="setting-hint">刪除本機所有歷史分析資料，無法復原</div>
+        <button class="btn-primary btn-danger" onclick="clearHistory()">🗑️ 清除紀錄</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">ℹ️ 關於本工具</div>
+      <div style="font-size:13px;line-height:1.8;color:var(--text-muted)">
+        <p>依據 2026 年 7 月施行之《職業安全衛生法》職場霸凌防治專章設計，協助主管在會議後自我審視，提早識別可能構成霸凌風險的溝通模式。</p>
+        <br>
+        <p>⚠️ 本系統分析結果<strong>僅供參考</strong>，不構成法律意見。正式霸凌申訴請諮詢勞工局或法律顧問。</p>
+      </div>
+      <div id="sw-version" style="margin-top:12px;font-size:11px;color:var(--text-muted);text-align:right"></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav">
+  <button class="bottom-nav-item active" id="nav-analyze" onclick="switchTab('analyze')">
+    <span class="nav-icon">🔍</span>
+    <span>分析</span>
+  </button>
+  <button class="bottom-nav-item" id="nav-history" onclick="switchTab('history')">
+    <span class="nav-icon">📋</span>
+    <span>紀錄</span>
+  </button>
+  <button class="bottom-nav-item" id="nav-legal" onclick="switchTab('legal')">
+    <span class="nav-icon">⚖️</span>
+    <span>法條</span>
+  </button>
+  <button class="bottom-nav-item" id="nav-settings" onclick="switchTab('settings')">
+    <span class="nav-icon">⚙️</span>
+    <span>設定</span>
+  </button>
+</nav>
+
+<script>
+// ─── System Prompt ─────────────────────────────────────────────────────────────
+const SYSTEM_PROMPT = `你是台灣職場霸凌防治顧問，專精於2026年7月施行之《職業安全衛生法》職場霸凌防治專章。
+
+【法律定義】（職安法第22條之1）
+職場霸凌：於勞動場所執行職務，因事業單位人員利用職務或權勢等關係，逾越業務上必要且合理範圍，持續以冒犯、威脅、冷落、孤立、侮辱或其他不當之言詞或行為，致其身心健康遭受危害。情節重大者，不以持續發生為必要。
+
+【五大不當行為樣態】
+1.言語暴力：冒犯、謾罵、侮辱、恐嚇、威脅、不當斥責、揶揄、諷刺
+2.社交排斥：刻意排擠、孤立、忽視、冷落、不讓參與必要會議
+3.職務干預：破壞工作、刁難、隱瞞資訊、提供不實資訊
+4.權力濫用：以職權欺壓、分配不合理目標、指派明顯超出能力工作
+5.名譽侵害：散布謠言、當眾羞辱、嘲諷、貶低人格、揭露隱私
+
+【分析重點】
+- 揶揄、諷刺、隔離、冷嘲熱諷、公開羞辱、歧視性語言均屬高風險
+- 主管對下屬的發言，因權力差距，心理壓力更大，標準較嚴
+- 合理工作指導、績效糾正、任務分配通常不構成霸凌
+
+以JSON格式回應（僅回傳JSON）：
+{
+  "overallRisk": "high"或"medium"或"low",
+  "overallScore": 整數0到100,
+  "summary": "整體評估2-3句",
+  "sentences": [{"text":"原始風險語句","risk":"high/medium/low","category":"言語暴力/社交排斥/職務干預/權力濫用/名譽侵害","reason":"風險說明","suggestion":"建議改法"}],
+  "positivePoints": ["良好溝通亮點"],
+  "generalTips": ["整體改善建議"]
+}`;
+
+// ─── State ─────────────────────────────────────────────────────────────────────
+let currentTab = 'analyze';
+let currentMode = 'record';
+let recognition = null;
+let isRecording = false;
+let recordSeconds = 0;
+let recordInterval = null;
+let transcript = '';
+let deferredInstallPrompt = null;
+
+// ─── PWA: Service Worker ────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('service-worker.js').then(reg => {
+    console.log('[App] SW registered:', reg.scope);
+    document.getElementById('sw-version').textContent = 'PWA 版本：v1.2 ｜ 離線可用';
+  }).catch(err => console.warn('[App] SW failed:', err));
+}
+
+// ─── PWA: Install Prompt ────────────────────────────────────────────────────────
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if (!localStorage.getItem('install-dismissed')) {
+    document.getElementById('install-banner').classList.remove('hidden');
+  }
+});
+
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  const { outcome } = await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  document.getElementById('install-banner').classList.add('hidden');
+});
+
+document.getElementById('install-close').addEventListener('click', () => {
+  document.getElementById('install-banner').classList.add('hidden');
+  localStorage.setItem('install-dismissed', '1');
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.add('hidden');
+  deferredInstallPrompt = null;
+});
+
+// ─── Offline Detection ─────────────────────────────────────────────────────────
+window.addEventListener('online',  () => document.body.classList.remove('offline'));
+window.addEventListener('offline', () => document.body.classList.add('offline'));
+if (!navigator.onLine) document.body.classList.add('offline');
+
+// ─── Tab Switching ──────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  const tabs = ['analyze', 'history', 'legal', 'settings'];
+  tabs.forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+    document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+  });
+  currentTab = tab;
+  if (tab === 'history') renderHistory();
+  if (tab === 'settings') loadSettings();
+}
+
+// ─── Mode ───────────────────────────────────────────────────────────────────────
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('btn-record-mode').classList.toggle('active', mode === 'record');
+  document.getElementById('btn-text-mode').classList.toggle('active', mode === 'text');
+  document.getElementById('record-area').classList.toggle('hidden', mode !== 'record');
+  document.getElementById('text-area-section').classList.toggle('hidden', mode !== 'text');
+}
+
+// ─── Recording ──────────────────────────────────────────────────────────────────
+function initRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  const r = new SR();
+  r.lang = 'zh-TW'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+  let finalT = '';
+  r.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalT += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    const el = document.getElementById('live-transcript');
+    el.textContent = finalT + interim;
+    el.classList.toggle('has-text', !!(finalT + interim));
+    transcript = finalT + interim;
+  };
+  r.onerror = e => { document.getElementById('record-status').textContent = '錯誤：' + e.error; };
+  r.onend = () => { if (isRecording) r.start(); };
+  return r;
+}
+
+function toggleRecording() {
+  if (!isRecording) startRecording(); else stopRecording();
+}
+
+function startRecording() {
+  transcript = '';
+  const el = document.getElementById('live-transcript');
+  el.textContent = '即時語音轉文字將顯示在此...';
+  el.classList.remove('has-text');
+  recognition = initRecognition();
+  if (!recognition) { alert('您的瀏覽器不支援語音辨識，請使用 Chrome/Edge 或改用文字輸入模式。'); return; }
+  isRecording = true; recordSeconds = 0;
+  recognition.start();
+  document.getElementById('record-btn').className = 'record-btn recording';
+  document.getElementById('record-btn').textContent = '⏹️';
+  document.getElementById('record-status').textContent = '🔴 錄音中...';
+  document.getElementById('record-status').classList.add('active');
+  recordInterval = setInterval(() => {
+    recordSeconds++;
+    const m = String(Math.floor(recordSeconds / 60)).padStart(2,'0');
+    const s = String(recordSeconds % 60).padStart(2,'0');
+    document.getElementById('record-timer').textContent = m + ':' + s;
+  }, 1000);
+}
+
+function stopRecording() {
+  isRecording = false;
+  if (recognition) { recognition.onend = null; recognition.stop(); }
+  clearInterval(recordInterval);
+  document.getElementById('record-btn').className = 'record-btn stopped';
+  document.getElementById('record-btn').textContent = '✅';
+  document.getElementById('record-status').textContent = '錄音完成，點擊分析';
+  document.getElementById('record-status').classList.remove('active');
+}
+
+// ─── Settings ───────────────────────────────────────────────────────────────────
+function loadSettings() {
+  const key = localStorage.getItem('oai_key') || '';
+  const model = localStorage.getItem('oai_model') || 'gpt-4o';
+  const keyInput = document.getElementById('api-key-input');
+  if (keyInput) keyInput.value = key ? '••••••••' + key.slice(-4) : '';
+  const modelSelect = document.getElementById('model-select');
+  if (modelSelect) modelSelect.value = model;
+  updateApiNotice();
+}
+
+function updateApiNotice() {
+  const key = localStorage.getItem('oai_key');
+  const notice = document.getElementById('api-notice');
+  if (key) {
+    notice.className = 'api-notice ok';
+    notice.textContent = '✅ API Key 已設定（' + (localStorage.getItem('oai_model') || 'gpt-4o') + '）';
+  } else {
+    notice.className = 'api-notice';
+    notice.textContent = '⚠️ 尚未設定 API Key，點此前往設定';
+  }
+}
+
+function saveApiKey() {
+  const val = document.getElementById('api-key-input').value.trim();
+  if (!val || val.startsWith('••••')) { alert('請輸入完整的 API Key（以 sk- 開頭）'); return; }
+  localStorage.setItem('oai_key', val);
+  document.getElementById('api-key-input').value = '••••••••' + val.slice(-4);
+  const msg = document.getElementById('key-save-msg');
+  msg.classList.remove('hidden');
+  setTimeout(() => msg.classList.add('hidden'), 2500);
+  updateApiNotice();
+}
+
+function saveModel() {
+  const m = document.getElementById('model-select').value;
+  localStorage.setItem('oai_model', m);
+  updateApiNotice();
+  alert('✅ 模型已更新為：' + m);
+}
+
+// ─── Analysis ───────────────────────────────────────────────────────────────────
+async function analyze() {
+  if (!navigator.onLine) { alert('目前離線，無法進行 AI 分析，請連線後再試。'); return; }
+  const key = localStorage.getItem('oai_key');
+  if (!key) { alert('請先至「設定」頁面輸入 OpenAI API Key'); switchTab('settings'); return; }
+  const content = currentMode === 'record' ? transcript : document.getElementById('text-input').value.trim();
+  if (!content || content.length < 10) { alert('請先輸入或錄製會議內容（至少10個字）'); return; }
+
+  const meetingName = document.getElementById('meetingName').value || '未命名會議';
+  const meetingDate = document.getElementById('meetingDate').value || new Date().toISOString().slice(0,10);
+
+  document.getElementById('loading-section').classList.remove('hidden');
+  document.getElementById('result-section').classList.add('hidden');
+  document.getElementById('btn-analyze').disabled = true;
+
+  const msgs = ['⏳ AI 正在逐句解析會議內容...','🔍 比對職安法五大樣態...','📝 生成改善建議語句...','📊 計算整體風險指數...'];
+  let mi = 0;
+  const li = setInterval(() => { mi = (mi+1) % msgs.length; document.getElementById('loading-text').textContent = msgs[mi]; }, 1800);
+
+  try {
+    const model = localStorage.getItem('oai_model') || 'gpt-4o';
+    const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify({ model, temperature: 0.2, messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: '以下是會議記錄，請分析霸凌風險：\n\n' + content }
+      ]})
+    });
+    if (!resp.ok) { const err = await resp.json(); throw new Error(err.error?.message || 'API 錯誤 ' + resp.status); }
+    const data = await resp.json();
+    const raw = data.choices[0].message.content.trim().replace(/^```json\n?/,'').replace(/\n?```$/,'');
+    const result = JSON.parse(raw);
+    clearInterval(li);
+    document.getElementById('loading-section').classList.add('hidden');
+    renderResult(result, meetingName, meetingDate);
+    saveToHistory({ result, meetingName, meetingDate, content, timestamp: new Date().toISOString() });
+  } catch(e) {
+    clearInterval(li);
+    document.getElementById('loading-section').classList.add('hidden');
+    alert('分析失敗：' + e.message);
+  }
+  document.getElementById('btn-analyze').disabled = false;
+}
+
+// ─── Render Result ──────────────────────────────────────────────────────────────
+function renderResult(r, name, date) {
+  const risk = r.overallRisk || 'low';
+  const score = r.overallScore || 0;
+  document.getElementById('risk-badge').className = 'risk-badge ' + risk;
+  document.getElementById('risk-badge').textContent = {high:'⚠️ 高風險',medium:'⚡ 中風險',low:'✅ 低風險'}[risk];
+  document.getElementById('meeting-label-display').textContent = name + '｜' + date;
+  document.getElementById('score-num').textContent = score + ' / 100';
+  const bar = document.getElementById('score-bar');
+  bar.style.width = '0%'; bar.className = 'score-bar-fill ' + risk;
+  setTimeout(() => { bar.style.width = score + '%'; }, 100);
+  document.getElementById('result-summary').textContent = r.summary || '';
+
+  const fl = document.getElementById('flagged-list');
+  fl.innerHTML = '';
+  const sentences = (r.sentences || []);
+  if (!sentences.length) {
+    fl.innerHTML = '<div style="text-align:center;color:var(--success);padding:20px;font-weight:700">✅ 未發現明顯霸凌風險語句</div>';
+  } else {
+    sentences.forEach(s => {
+      const item = document.createElement('div');
+      item.className = 'flagged-item ' + (s.risk || 'low');
+      item.innerHTML = `<div class="flagged-top"><div class="flagged-text">「${esc(s.text)}」</div><span class="cat-badge ${s.category}">${s.category}</span></div><div class="flagged-detail"><div class="detail-row"><span class="detail-label">⚠️ 風險</span><span>${esc(s.reason)}</span></div><div class="detail-row"><span class="detail-label">💡 建議</span><span class="detail-suggestion">${esc(s.suggestion)}</span></div></div>`;
+      fl.appendChild(item);
+    });
+  }
+
+  const pl = document.getElementById('positive-list');
+  pl.innerHTML = '';
+  const pts = r.positivePoints || [];
+  if (!pts.length) { document.getElementById('positive-card').classList.add('hidden'); }
+  else { document.getElementById('positive-card').classList.remove('hidden'); pts.forEach(p => { const el = document.createElement('div'); el.className = 'positive-item'; el.textContent = '✅ ' + p; pl.appendChild(el); }); }
+
+  const tl = document.getElementById('tips-list');
+  tl.innerHTML = '';
+  (r.generalTips || []).forEach((t,i) => { const el = document.createElement('div'); el.className = 'tip-item'; el.innerHTML = `<span style="flex-shrink:0;font-weight:800">${i+1}.</span>${esc(t)}`; tl.appendChild(el); });
+
+  document.getElementById('result-section').classList.remove('hidden');
+  setTimeout(() => document.getElementById('result-section').scrollIntoView({behavior:'smooth',block:'start'}), 100);
+}
+
+// ─── History ────────────────────────────────────────────────────────────────────
+function saveToHistory(entry) {
+  const h = JSON.parse(localStorage.getItem('meeting_history') || '[]');
+  h.unshift(entry);
+  if (h.length > 50) h.splice(50);
+  localStorage.setItem('meeting_history', JSON.stringify(h));
+}
+
+function renderHistory() {
+  const hist = JSON.parse(localStorage.getItem('meeting_history') || '[]');
+  const c = document.getElementById('history-container');
+  if (!hist.length) { c.innerHTML = '<div class="history-empty">📭 尚無分析紀錄<br><small>完成會議分析後將顯示於此</small></div>'; return; }
+  c.innerHTML = '<div class="history-list">' + hist.map((h, i) => {
+    const risk = h.result?.overallRisk || 'low';
+    const score = h.result?.overallScore || 0;
+    const bt = {high:'⚠️ 高',medium:'⚡ 中',low:'✅ 低'}[risk];
+    return `<div class="history-item" onclick="loadHistory(${i})"><div class="history-top"><div><div class="history-name">${esc(h.meetingName)}</div><div class="history-meta">${h.meetingDate} ｜ ${new Date(h.timestamp).toLocaleString('zh-TW')}</div></div><div style="display:flex;align-items:center;gap:8px"><span class="risk-badge ${risk}" style="padding:4px 10px;font-size:11px">${bt} ${score}分</span><button class="btn-delete" onclick="event.stopPropagation();delHistory(${i})">刪除</button></div></div><div class="history-preview">${esc((h.content||'').slice(0,100))}...</div></div>`;
+  }).join('') + '</div>';
+}
+
+function loadHistory(i) {
+  const h = JSON.parse(localStorage.getItem('meeting_history') || '[]')[i];
+  if (!h) return;
+  switchTab('analyze');
+  document.getElementById('meetingName').value = h.meetingName;
+  document.getElementById('meetingDate').value = h.meetingDate;
+  setMode('text');
+  document.getElementById('text-input').value = h.content || '';
+  renderResult(h.result, h.meetingName, h.meetingDate);
+}
+
+function delHistory(i) {
+  if (!confirm('確定刪除此筆紀錄？')) return;
+  const h = JSON.parse(localStorage.getItem('meeting_history') || '[]');
+  h.splice(i, 1);
+  localStorage.setItem('meeting_history', JSON.stringify(h));
+  renderHistory();
+}
+
+function clearHistory() {
+  if (!confirm('確定清除所有紀錄？此操作無法復原。')) return;
+  localStorage.removeItem('meeting_history');
+  alert('已清除所有紀錄');
+}
+
+// ─── Utils ──────────────────────────────────────────────────────────────────────
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ─── Init ───────────────────────────────────────────────────────────────────────
+document.getElementById('meetingDate').value = new Date().toISOString().slice(0,10);
+updateApiNotice();
+
+// Handle URL params for shortcuts
+const urlParams = new URLSearchParams(location.search);
+const tabParam = urlParams.get('tab');
+if (tabParam && ['analyze','history','legal','settings'].includes(tabParam)) {
+  switchTab(tabParam);
+}
+</script>
+</body>
+</html>
